@@ -14,19 +14,28 @@ jobs:
     steps:
       - name: Ping Supabase REST API
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          RAW_URL: ${{ secrets.SUPABASE_URL }}
+          RAW_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+          # Forgive common paste mistakes: quotes, spaces, newlines, or a
+          # whole "NAME=value" line copied from .env.
+          clean() { v=$(printf '%s' "$1" | tr -d "\"' \r\n\t"); printf '%s' "${v##*=}"; }
+          url=$(clean "$RAW_URL"); url="${url%/}"
+          key=$(clean "$RAW_KEY")
+          if [ -z "$url" ] || [ -z "$key" ]; then
             echo "::error::Add SUPABASE_URL and SUPABASE_ANON_KEY as repository secrets."
             exit 1
           fi
           status=$(curl -s -o /dev/null -w "%{http_code}" \
-            "$SUPABASE_URL/rest/v1/emergency_contacts?select=id&limit=1" \
-            -H "apikey: $SUPABASE_ANON_KEY" \
-            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+            "$url/rest/v1/emergency_contacts?select=id&limit=1" \
+            -H "apikey: $key" \
+            -H "Authorization: Bearer $key")
           echo "Supabase responded with HTTP $status"
-          # Any answer from the API counts as activity; only a dead project fails.
+          if [ "$status" = "401" ] || [ "$status" = "403" ]; then
+            echo "::error::Supabase rejected the key. Re-check the SUPABASE_ANON_KEY secret (it should start with sb_publishable_ or eyJ)."
+            exit 1
+          fi
           if [ "$status" -ge 500 ] || [ "$status" = "000" ]; then
+            echo "::error::Supabase did not answer. The project may be paused; restore it from the Supabase dashboard."
             exit 1
           fi
