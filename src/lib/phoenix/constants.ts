@@ -77,7 +77,10 @@ export function labelize(value: string): string {
     .join(" ");
 }
 
-export const SOS_STATUS_TONE: Record<SosStatus, "emergency" | "warning" | "info" | "success" | "muted"> = {
+export const SOS_STATUS_TONE: Record<
+  SosStatus,
+  "emergency" | "warning" | "info" | "success" | "muted"
+> = {
   ACTIVE: "emergency",
   ACKNOWLEDGED: "warning",
   RESPONDING: "info",

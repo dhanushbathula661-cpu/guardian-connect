@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, MapPin, Siren, WarningCircle } from "@phosphor-icons/react";
+import { ArrowRight, Megaphone, MapPin, Siren, WarningCircle } from "@phosphor-icons/react";
 import { PageHeader, SectionHeading, TextLink } from "@/components/phoenix/AppShell";
 import { Figures } from "@/components/phoenix/Figures";
 import { IncidentLedger } from "@/components/phoenix/IncidentLedger";
@@ -11,8 +11,15 @@ import { EmptyState } from "@/components/phoenix/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/phoenix/auth";
-import { userDashboard } from "@/lib/phoenix/api";
+import { listAnnouncements, userDashboard } from "@/lib/phoenix/api";
 import { SOS_STATUS_TONE, labelize, timeAgo } from "@/lib/phoenix/constants";
+import type { AnnouncementSeverity } from "@/lib/phoenix/realtime";
+
+const SEVERITY_TONE: Record<AnnouncementSeverity, "info" | "warning" | "emergency"> = {
+  info: "info",
+  warning: "warning",
+  critical: "emergency",
+};
 
 function greeting() {
   const hour = new Date().getHours();
@@ -28,6 +35,12 @@ export function DashboardPage() {
     queryFn: () => userDashboard(user!.id),
     enabled: Boolean(user?.id),
     refetchInterval: 20000,
+  });
+
+  const { data: announcements = [] } = useQuery({
+    queryKey: ["announcements", "latest"],
+    queryFn: () => listAnnouncements(3),
+    enabled: Boolean(user?.id),
   });
 
   const active = data?.alerts.find((alert) =>
@@ -71,6 +84,37 @@ export function DashboardPage() {
             </span>
           </Link>
 
+          <section aria-labelledby="announcements-heading">
+            <SectionHeading id="announcements-heading" title="Announcements" />
+            {announcements.length ? (
+              <ul>
+                {announcements.map((item) => (
+                  <li key={item.id} className="border-b border-border py-3">
+                    <span className="flex items-center justify-between gap-3">
+                      <span className="min-w-0 truncate font-medium">{item.title}</span>
+                      <StatusBadge status={item.severity} tone={SEVERITY_TONE[item.severity]} />
+                    </span>
+                    <span className="mt-1 block text-[15px] text-muted-foreground">
+                      {item.body}
+                    </span>
+                    <time
+                      dateTime={item.created_at}
+                      className="mt-1 block text-sm text-muted-foreground tabular-nums"
+                    >
+                      {timeAgo(item.created_at)}
+                    </time>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                icon={Megaphone}
+                title="No announcements"
+                description="Safety messages from the PHOENIX team will appear here."
+              />
+            )}
+          </section>
+
           <section aria-labelledby="contacts-heading">
             <SectionHeading
               id="contacts-heading"
@@ -88,7 +132,8 @@ export function DashboardPage() {
                   >
                     <span className="truncate font-medium">{contact.name}</span>
                     <span className="shrink-0 text-sm text-muted-foreground">
-                      {contact.relationship} · {contact.priority === 1 ? "first call" : `priority ${contact.priority}`}
+                      {contact.relationship} ·{" "}
+                      {contact.priority === 1 ? "first call" : `priority ${contact.priority}`}
                     </span>
                   </li>
                 ))}
@@ -96,7 +141,10 @@ export function DashboardPage() {
             ) : (
               <p className="py-4 text-muted-foreground">
                 Nobody yet.{" "}
-                <Link href="/contacts" className="font-semibold text-link underline underline-offset-4">
+                <Link
+                  href="/contacts"
+                  className="font-semibold text-link underline underline-offset-4"
+                >
                   Add your first contact
                 </Link>
                 .
@@ -182,7 +230,9 @@ export function DashboardPage() {
                     <span className="min-w-0">
                       <span className="block font-medium">{labelize(alert.emergency_type)}</span>
                       {alert.address ? (
-                        <span className="block truncate text-sm text-muted-foreground">{alert.address}</span>
+                        <span className="block truncate text-sm text-muted-foreground">
+                          {alert.address}
+                        </span>
                       ) : null}
                     </span>
                     <StatusBadge status={alert.status} tone={SOS_STATUS_TONE[alert.status]} />

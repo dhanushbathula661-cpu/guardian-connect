@@ -29,7 +29,15 @@ const KIND_LABELS = Object.values(KINDS);
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (char) =>
-    char === "&" ? "&amp;" : char === "<" ? "&lt;" : char === ">" ? "&gt;" : char === '"' ? "&quot;" : "&#39;",
+    char === "&"
+      ? "&amp;"
+      : char === "<"
+        ? "&lt;"
+        : char === ">"
+          ? "&gt;"
+          : char === '"'
+            ? "&quot;"
+            : "&#39;",
   );
 }
 
@@ -88,11 +96,13 @@ export function MapPage() {
 
   useEffect(() => {
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const visible = useMemo(
-    () => places.filter((place) => enabledKinds.includes(place.kind) || !KIND_LABELS.includes(place.kind)),
+    () =>
+      places.filter(
+        (place) => enabledKinds.includes(place.kind) || !KIND_LABELS.includes(place.kind),
+      ),
     [places, enabledKinds],
   );
 
@@ -203,8 +213,8 @@ export function MapPage() {
             <p className="font-bold">We couldn't load nearby services</p>
             <p className="mt-1">{error}</p>
             <p className="mt-1">
-              If your browser asked for your location, allow it and try again. In an emergency, call your local
-              emergency number.
+              If your browser asked for your location, allow it and try again. In an emergency, call
+              your local emergency number.
             </p>
             <Button variant="outline" className="mt-4" onClick={load} disabled={loading}>
               Try again

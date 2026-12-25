@@ -236,7 +236,11 @@ export function ProfilePage() {
           <p className="text-muted-foreground">
             This person is emailed straight away when you raise an SOS.
           </p>
-          <Field id="emergency_contact_name" label="Their name" error={errors["emergency_contact_name"]}>
+          <Field
+            id="emergency_contact_name"
+            label="Their name"
+            error={errors["emergency_contact_name"]}
+          >
             <Input
               id="emergency_contact_name"
               name="emergency_contact_name"
@@ -244,7 +248,11 @@ export function ProfilePage() {
               onChange={(e) => setContactName(e.target.value)}
               maxLength={100}
               aria-invalid={Boolean(errors["emergency_contact_name"])}
-              aria-describedby={describedBy("emergency_contact_name", false, errors["emergency_contact_name"])}
+              aria-describedby={describedBy(
+                "emergency_contact_name",
+                false,
+                errors["emergency_contact_name"],
+              )}
             />
           </Field>
           <Field
@@ -261,7 +269,11 @@ export function ProfilePage() {
               onChange={(e) => setContactEmail(e.target.value)}
               maxLength={255}
               aria-invalid={Boolean(errors["emergency_contact_email"])}
-              aria-describedby={describedBy("emergency_contact_email", true, errors["emergency_contact_email"])}
+              aria-describedby={describedBy(
+                "emergency_contact_email",
+                true,
+                errors["emergency_contact_email"],
+              )}
             />
           </Field>
           <Field
@@ -279,7 +291,11 @@ export function ProfilePage() {
               maxLength={20}
               className="max-w-[320px] tabular-nums"
               aria-invalid={Boolean(errors["emergency_contact_phone"])}
-              aria-describedby={describedBy("emergency_contact_phone", false, errors["emergency_contact_phone"])}
+              aria-describedby={describedBy(
+                "emergency_contact_phone",
+                false,
+                errors["emergency_contact_phone"],
+              )}
             />
           </Field>
           <div className="pt-2">{saveButton}</div>
@@ -340,7 +356,9 @@ export function ProfilePage() {
           </Field>
           <div className="pt-2">
             <Button type="submit" disabled={savePassword.isPending}>
-              {savePassword.isPending ? <SpinnerGap size={18} className="animate-spin" aria-hidden /> : null}
+              {savePassword.isPending ? (
+                <SpinnerGap size={18} className="animate-spin" aria-hidden />
+              ) : null}
               Update password
             </Button>
           </div>

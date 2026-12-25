@@ -4,12 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { StatusBadge } from "@/components/phoenix/StatusBadge";
 import { INCIDENT_PATH, StepBar } from "@/components/phoenix/StepRail";
-import {
-  INCIDENT_STATUS_TONE,
-  labelize,
-  timeAgo,
-  type Incident,
-} from "@/lib/phoenix/constants";
+import { INCIDENT_STATUS_TONE, labelize, timeAgo, type Incident } from "@/lib/phoenix/constants";
 
 /**
  * The fixed-column ledger for incidents. Rows are ranked by time and columns
@@ -36,18 +31,28 @@ export function IncidentLedger({
       <table className="w-full border-collapse text-left">
         <thead>
           <tr className="border-b-2 border-ink text-sm">
-            <th scope="col" className="py-2.5 pr-4 font-bold">Reference</th>
-            <th scope="col" className="py-2.5 pr-4 font-bold">What happened</th>
-            <th scope="col" className="py-2.5 pr-4 font-bold">Status</th>
+            <th scope="col" className="py-2.5 pr-4 font-bold">
+              Reference
+            </th>
+            <th scope="col" className="py-2.5 pr-4 font-bold">
+              What happened
+            </th>
+            <th scope="col" className="py-2.5 pr-4 font-bold">
+              Status
+            </th>
             {showProgress ? (
-              <th scope="col" className="hidden py-2.5 pr-4 font-bold md:table-cell">Progress</th>
+              <th scope="col" className="hidden py-2.5 pr-4 font-bold md:table-cell">
+                Progress
+              </th>
             ) : null}
             {extraColumn ? (
               <th scope="col" className={`py-2.5 pr-4 font-bold ${extraCell}`}>
                 {extraColumn.header}
               </th>
             ) : null}
-            <th scope="col" className="hidden py-2.5 text-right font-bold sm:table-cell">Updated</th>
+            <th scope="col" className="hidden py-2.5 text-right font-bold sm:table-cell">
+              Updated
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -74,7 +79,10 @@ export function IncidentLedger({
                 </span>
               </td>
               <td className="py-4 pr-4">
-                <StatusBadge status={incident.status} tone={INCIDENT_STATUS_TONE[incident.status]} />
+                <StatusBadge
+                  status={incident.status}
+                  tone={INCIDENT_STATUS_TONE[incident.status]}
+                />
               </td>
               {showProgress ? (
                 <td className="hidden py-5 pr-4 md:table-cell">

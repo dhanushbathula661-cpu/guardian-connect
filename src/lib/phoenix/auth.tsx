@@ -49,7 +49,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // the auth listener reloads moments later, so warn instead of erroring
       // and keep the previous role rather than downgrading an admin.
       if (profileResult.error) {
-        console.warn("[AuthProvider] profile:", profileResult.error.message, profileResult.error.code);
+        console.warn(
+          "[AuthProvider] profile:",
+          profileResult.error.message,
+          profileResult.error.code,
+        );
       }
       if (roleResult.error) {
         console.warn("[AuthProvider] roles:", roleResult.error.message, roleResult.error.code);
@@ -63,8 +67,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           ? {
               ...stored,
               emergency_contact_name: primaryContact?.name ?? stored.emergency_contact_name ?? null,
-              emergency_contact_email: primaryContact?.email ?? stored.emergency_contact_email ?? null,
-              emergency_contact_phone: primaryContact?.phone ?? stored.emergency_contact_phone ?? null,
+              emergency_contact_email:
+                primaryContact?.email ?? stored.emergency_contact_email ?? null,
+              emergency_contact_phone:
+                primaryContact?.phone ?? stored.emergency_contact_phone ?? null,
             }
           : null,
       );
@@ -144,7 +150,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-
 
 export function useAuth(): AuthState {
   const context = useContext(AuthContext);

@@ -29,10 +29,10 @@ serve(async (req: Request) => {
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: "Unauthorized: Missing Authorization header" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return new Response(JSON.stringify({ error: "Unauthorized: Missing Authorization header" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
@@ -48,12 +48,15 @@ serve(async (req: Request) => {
 
     // Validate authentication token
     const token = authHeader.replace("Bearer ", "");
-    const { data: { user }, error: userError } = await supabaseClient.auth.getUser(token);
+    const {
+      data: { user },
+      error: userError,
+    } = await supabaseClient.auth.getUser(token);
 
     if (userError || !user) {
       return new Response(
         JSON.stringify({ error: "Unauthorized: Invalid or expired authentication token" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
@@ -109,10 +112,14 @@ serve(async (req: Request) => {
       // Empty body is okay, defaults used
     }
 
-    const alertMessage = (body.message?.trim() || "Emergency SOS alert triggered by user.").slice(0, 500);
+    const alertMessage = (body.message?.trim() || "Emergency SOS alert triggered by user.").slice(
+      0,
+      500,
+    );
     const latitude = typeof body.latitude === "number" ? body.latitude : null;
     const longitude = typeof body.longitude === "number" ? body.longitude : null;
-    const userName = profile?.full_name || user.user_metadata?.full_name || user.email || "PHOENIX user";
+    const userName =
+      profile?.full_name || user.user_metadata?.full_name || user.email || "PHOENIX user";
 
     // Validate emergency contact emails
     if (recipients.length === 0) {
@@ -135,7 +142,7 @@ serve(async (req: Request) => {
           error: "Please configure an emergency contact before using this feature.",
           alert: failedAlert,
         }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
@@ -150,9 +157,10 @@ serve(async (req: Request) => {
     if ((recentCount ?? 0) > 60) {
       return new Response(
         JSON.stringify({
-          error: "Too many alerts sent in a short time. Please call emergency services directly if you need help.",
+          error:
+            "Too many alerts sent in a short time. Please call emergency services directly if you need help.",
         }),
-        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
@@ -167,7 +175,7 @@ serve(async (req: Request) => {
           longitude,
           status: "pending",
           email_sent_to: r.email,
-        }))
+        })),
       )
       .select();
 
@@ -175,12 +183,12 @@ serve(async (req: Request) => {
       console.error("Failed to create emergency_alerts records:", insertError);
       return new Response(
         JSON.stringify({ error: "Failed to record emergency alert in database" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
     const alertRecords = insertedAlerts;
     const recipientNames = new Map(
-      recipients.filter((r) => r.name).map((r) => [r.email.toLowerCase(), r.name as string])
+      recipients.filter((r) => r.name).map((r) => [r.email.toLowerCase(), r.name as string]),
     );
 
     // Check Resend API Key
@@ -189,21 +197,27 @@ serve(async (req: Request) => {
       const { data: failedAlerts } = await supabaseAdmin
         .from("emergency_alerts")
         .update({ status: "failed" })
-        .in("id", alertRecords.map((a) => a.id))
+        .in(
+          "id",
+          alertRecords.map((a) => a.id),
+        )
         .select();
 
       return new Response(
         JSON.stringify({
-          error: "RESEND_API_KEY is not configured on the server. Please set the RESEND_API_KEY secret in Supabase Edge Function settings.",
+          error:
+            "RESEND_API_KEY is not configured on the server. Please set the RESEND_API_KEY secret in Supabase Edge Function settings.",
           alerts: failedAlerts || alertRecords.map((a) => ({ ...a, status: "failed" })),
         }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
     // Prepare location string and link
     const hasLocation = latitude !== null && longitude !== null;
-    const locationStr = hasLocation ? `${latitude.toFixed(6)}, ${longitude.toFixed(6)}` : "Location unavailable";
+    const locationStr = hasLocation
+      ? `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`
+      : "Location unavailable";
     const mapLink = hasLocation ? `https://www.google.com/maps?q=${latitude},${longitude}` : "N/A";
     const timestampStr = new Date().toLocaleString("en-US", { timeZoneName: "short" });
 
@@ -279,85 +293,105 @@ Please contact the user immediately.`;
       </div>
     `;
 
-    // Send all emails in one Resend batch call (each email has a single recipient, so
-    // addresses are not shared between contacts). Retry once on 429 / 5xx.
-    const batchPayload = alertRecords.map((record) => {
-      const greetingName = recipientNames.get(String(record.email_sent_to).toLowerCase());
+    // Send one email per contact. Each send succeeds or fails on its own, so one bad
+    // address (or Resend test mode, which only accepts the account owner's address)
+    // can't block the others. Sequential to stay under Resend's rate limit; retry once
+    // on 429 / 5xx.
+    async function sendOne(record: { email_sent_to: unknown }): Promise<string | null> {
+      const to = String(record.email_sent_to);
+      const greetingName = recipientNames.get(to.toLowerCase());
       const greetingText = greetingName ? `Hi ${greetingName},\n\n` : "";
       const greetingHtml = greetingName
         ? `<p style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto 12px; color: #1f2937;">Hi ${esc(greetingName)},</p>`
         : "";
-
-      return {
+      const payload = {
         from: resendFromEmail,
-        to: [record.email_sent_to],
+        to: [to],
         subject: `🚨 PHOENIX EMERGENCY ALERT: ${userName}`,
         text: greetingText + emailText,
         html: greetingHtml + emailHtml,
       };
-    });
 
-    let batchError: string | null = null;
-    try {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const resendResponse = await fetch("https://api.resend.com/emails/batch", {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${resendApiKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(batchPayload),
-          signal: AbortSignal.timeout(10_000),
-        });
+      let lastError = "Failed to send email via Resend API";
+      try {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const res = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${resendApiKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(10_000),
+          });
+          if (res.ok) return null;
 
-        if (resendResponse.ok) {
-          batchError = null;
-          break;
+          const data = await res.json().catch(() => ({}));
+          console.error(`Resend API error for ${to}:`, data);
+          lastError = data.message || lastError;
+
+          const retryable = res.status === 429 || res.status >= 500;
+          if (!retryable || attempt === 1) break;
+          const retryAfter = Number(res.headers.get("retry-after"));
+          const waitMs = retryAfter > 0 ? Math.min(retryAfter, 5) * 1000 : 1000;
+          await new Promise((resolve) => setTimeout(resolve, waitMs));
         }
-
-        const resendData = await resendResponse.json().catch(() => ({}));
-        console.error("Resend API error:", resendData);
-        batchError = resendData.message || "Failed to send email via Resend API";
-
-        const retryable = resendResponse.status === 429 || resendResponse.status >= 500;
-        if (!retryable || attempt === 1) break;
-
-        const retryAfter = Number(resendResponse.headers.get("retry-after"));
-        const waitMs = retryAfter > 0 ? Math.min(retryAfter, 5) * 1000 : 1000;
-        await new Promise((resolve) => setTimeout(resolve, waitMs));
+      } catch (err: unknown) {
+        console.error(`Resend request failed for ${to}:`, err);
+        lastError =
+          err instanceof Error && err.name === "TimeoutError"
+            ? "Timed out sending email via Resend API"
+            : "Failed to send email via Resend API";
       }
-    } catch (err: unknown) {
-      // Network failure or the 10s timeout
-      console.error("Resend request failed:", err);
-      batchError =
-        err instanceof Error && err.name === "TimeoutError"
-          ? "Timed out sending email via Resend API"
-          : "Failed to send email via Resend API";
+      return lastError;
     }
 
-    // Batch is all-or-nothing: every row gets the same outcome
-    const ids = alertRecords.map((a) => a.id);
-    const emails = alertRecords.map((a) => String(a.email_sent_to));
+    const sent: string[] = [];
+    const failed: { email: string; error: string }[] = [];
+    const sentIds: string[] = [];
+    const failedIds: string[] = [];
+    for (const [i, record] of alertRecords.entries()) {
+      if (i > 0) await new Promise((resolve) => setTimeout(resolve, 300)); // Resend per-second limit
+      const error = await sendOne(record);
+      if (error === null) {
+        sent.push(String(record.email_sent_to));
+        sentIds.push(record.id);
+      } else {
+        failed.push({ email: String(record.email_sent_to), error });
+        failedIds.push(record.id);
+      }
+    }
+
     const nowIso = new Date().toISOString();
-    const succeeded = batchError === null;
-    const update = succeeded ? { status: "sent", sent_at: nowIso } : { status: "failed" };
+    const updates = await Promise.all([
+      sentIds.length
+        ? supabaseAdmin
+            .from("emergency_alerts")
+            .update({ status: "sent", sent_at: nowIso })
+            .in("id", sentIds)
+            .select()
+        : Promise.resolve({ data: [], error: null }),
+      failedIds.length
+        ? supabaseAdmin
+            .from("emergency_alerts")
+            .update({ status: "failed" })
+            .in("id", failedIds)
+            .select()
+        : Promise.resolve({ data: [], error: null }),
+    ]);
 
-    const { data: updatedRows, error: updateError } = await supabaseAdmin
-      .from("emergency_alerts")
-      .update(update)
-      .in("id", ids)
-      .select();
-
-    let alerts = updatedRows || [];
-    if (updateError || alerts.length === 0) {
-      console.error("Failed to update emergency_alerts status; returning in-memory rows:", updateError);
-      alerts = alertRecords.map((a) => ({ ...a, ...update }));
+    let alerts: Record<string, unknown>[] = updates.flatMap((u) => u.data || []);
+    if (updates.some((u) => u.error) || alerts.length !== alertRecords.length) {
+      console.error(
+        "Failed to update emergency_alerts status; returning in-memory rows:",
+        updates.map((u) => u.error),
+      );
+      alerts = alertRecords.map((a) =>
+        sentIds.includes(a.id)
+          ? { ...a, status: "sent", sent_at: nowIso }
+          : { ...a, status: "failed" },
+      );
     }
-
-    const sent: string[] = succeeded ? emails : [];
-    const failed: { email: string; error: string }[] = succeeded
-      ? []
-      : emails.map((email) => ({ email, error: batchError as string }));
 
     if (sent.length === 0) {
       return new Response(
@@ -367,7 +401,7 @@ Please contact the user immediately.`;
           failed,
           alerts,
         }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
@@ -381,14 +415,14 @@ Please contact the user immediately.`;
         // Kept for backward compatibility with single-recipient clients
         alert: alerts.find((a) => a.status === "sent"),
       }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal Server Error";
     console.error("Unhandled error in Edge Function:", err);
-    return new Response(
-      JSON.stringify({ error: message }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return new Response(JSON.stringify({ error: message }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 });

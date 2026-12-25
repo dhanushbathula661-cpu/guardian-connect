@@ -12,6 +12,7 @@ import type {
   SosStatus,
 } from "./constants";
 import { ALLOWED_UPLOAD_TYPES, MAX_UPLOAD_BYTES } from "./constants";
+import type { AnnouncementSeverity } from "./realtime";
 
 function unwrap<T>(result: { data: T; error: { message: string } | null }): NonNullable<T> {
   if (!result || result.error) throw new Error(result?.error?.message ?? "Query error");
@@ -48,11 +49,17 @@ export async function getProfile(userId: string): Promise<Profile | null> {
     const base = profileRes.data;
     if (!base) return null;
     const contact = contactRes.data;
+    // Older rows may still carry the contact on the profile itself.
+    const legacy = base as {
+      emergency_contact_name?: string | null;
+      emergency_contact_email?: string | null;
+      emergency_contact_phone?: string | null;
+    };
     return {
       ...base,
-      emergency_contact_name: contact?.name ?? (base as any).emergency_contact_name ?? null,
-      emergency_contact_email: contact?.email ?? (base as any).emergency_contact_email ?? null,
-      emergency_contact_phone: contact?.phone ?? (base as any).emergency_contact_phone ?? null,
+      emergency_contact_name: contact?.name ?? legacy.emergency_contact_name ?? null,
+      emergency_contact_email: contact?.email ?? legacy.emergency_contact_email ?? null,
+      emergency_contact_phone: contact?.phone ?? legacy.emergency_contact_phone ?? null,
     } as Profile;
   }, null);
 }
@@ -650,6 +657,100 @@ export async function markAllNotificationsRead(userId: string) {
   } catch {
     // Graceful fallback
   }
+}
+
+/* ------------------------------- announcements ------------------------------ */
+
+export type AnnouncementRow = {
+  id: string;
+  title: string;
+  body: string;
+  severity: AnnouncementSeverity;
+  created_by: string;
+  created_at: string;
+};
+
+export async function listAnnouncements(limit = 10): Promise<AnnouncementRow[]> {
+  return safeQuery(
+    async () =>
+      unwrap(
+        await supabase
+          .from("announcements")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(limit),
+      ) as AnnouncementRow[],
+    [],
+  );
+}
+
+/** Admins only (enforced by RLS). Inserting is what broadcasts it to everyone. */
+export async function createAnnouncement(input: {
+  title: string;
+  body: string;
+  severity: AnnouncementSeverity;
+}): Promise<AnnouncementRow> {
+  return unwrap(
+    await supabase
+      .from("announcements")
+      .insert({
+        title: input.title.trim(),
+        body: input.body.trim(),
+        severity: input.severity,
+      })
+      .select("*")
+      .single(),
+  ) as AnnouncementRow;
+}
+
+export async function deleteAnnouncement(id: string) {
+  const { error } = await supabase.from("announcements").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+/* --------------------------------- SOS chat --------------------------------- */
+
+export type SosMessageRow = {
+  id: string;
+  alert_id: string;
+  /** NULL once the sender's account is deleted. */
+  sender_id: string | null;
+  text: string;
+  created_at: string;
+};
+
+/** Oldest first; only the SOS owner and admins can read (RLS). */
+export async function listSosMessages(alertId: string, limit = 200): Promise<SosMessageRow[]> {
+  const rows = unwrap(
+    await supabase
+      .from("sos_messages")
+      .select("id, alert_id, sender_id, text, created_at")
+      .eq("alert_id", alertId)
+      .order("created_at", { ascending: false })
+      .limit(limit),
+  ) as SosMessageRow[];
+  return rows.reverse();
+}
+
+export async function getSosMessage(id: string): Promise<SosMessageRow | null> {
+  const { data, error } = await supabase
+    .from("sos_messages")
+    .select("id, alert_id, sender_id, text, created_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) return null;
+  return data as SosMessageRow | null;
+}
+
+/** The sender is the signed-in user (set and checked by the database). */
+export async function createSosMessage(alertId: string, text: string): Promise<SosMessageRow> {
+  return unwrap(
+    await supabase
+      .from("sos_messages")
+      .insert({ alert_id: alertId, text: text.trim() })
+      .select("id, alert_id, sender_id, text, created_at")
+      .single(),
+  ) as SosMessageRow;
 }
 
 /* ----------------------------------- admin ---------------------------------- */

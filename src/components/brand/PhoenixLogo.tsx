@@ -15,14 +15,32 @@ export function PhoenixMark({ className }: { className?: string }) {
       aria-label="PHOENIX"
       className={cn("h-7 w-7 shrink-0", className)}
     >
-      <rect x="1.5" y="1.5" width="29" height="29" fill="none" stroke="currentColor" strokeWidth="3" />
-      <path d="M8 20.5 16 12.5l8 8" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinejoin="miter" />
+      <rect
+        x="1.5"
+        y="1.5"
+        width="29"
+        height="29"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+      />
+      <path
+        d="M8 20.5 16 12.5l8 8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3.4"
+        strokeLinejoin="miter"
+      />
       <path d="M11 25h10" stroke="currentColor" strokeWidth="3" />
     </svg>
   );
 }
 
-export function PhoenixLogo({ className, showWordmark = true, subtitle = false }: PhoenixLogoProps) {
+export function PhoenixLogo({
+  className,
+  showWordmark = true,
+  subtitle = false,
+}: PhoenixLogoProps) {
   return (
     <span className={cn("flex items-center gap-2.5", className)}>
       <PhoenixMark />

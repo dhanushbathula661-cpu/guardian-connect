@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ShieldStar } from "@phosphor-icons/react";
 import { PageHeader } from "@/components/phoenix/AppShell";
+import { AdminAnnouncements } from "@/components/phoenix/AdminAnnouncements";
 import { AdminAnalytics } from "@/components/phoenix/AdminAnalytics";
 import { Figures } from "@/components/phoenix/Figures";
 import { IncidentLedger } from "@/components/phoenix/IncidentLedger";
@@ -38,7 +39,7 @@ import {
   labelize,
 } from "@/lib/phoenix/constants";
 import type { Incident, IncidentStatus, SosAlert, SosStatus } from "@/lib/phoenix/constants";
-import { listenAdminSos } from "@/lib/phoenix/realtime";
+import { ADMIN_SOS_TOPIC, listenAdminSos, usePresence } from "@/lib/phoenix/realtime";
 
 const LIVE_SOS: SosStatus[] = ["ACTIVE", "ACKNOWLEDGED", "RESPONDING"];
 
@@ -80,6 +81,10 @@ export function AdminPage() {
     };
   }, [isAdmin, queryClient, router]);
 
+  const onDuty = usePresence(isAdmin ? ADMIN_SOS_TOPIC : null).filter(
+    (member) => member.role === "admin",
+  );
+
   const { data: roles = [] } = useQuery({
     queryKey: ["admin-roles"],
     queryFn: adminListRoles,
@@ -89,8 +94,15 @@ export function AdminPage() {
   const setSos = useMutation({
     mutationFn: ({ alert, status }: { alert: SosAlert; status: SosStatus }) =>
       updateSosStatus(alert, status, null, user!.id),
-    onSuccess: () => {
-      toast.success("SOS status updated.");
+    onSuccess: (_result, { alert, status }) => {
+      if (status === "RESPONDING") {
+        toast.success("SOS set to responding.", {
+          description: "Open the live map to share your location with them.",
+          action: { label: "Live map", onClick: () => router.push(`/sos/live/${alert.id}`) },
+        });
+      } else {
+        toast.success("SOS status updated.");
+      }
       void queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
     },
     onError: (error: Error) => toast.error(error.message),
@@ -146,7 +158,27 @@ export function AdminPage() {
 
   return (
     <>
-      <PageHeader title="Command center" description="Live safety operations across all users." />
+      <PageHeader
+        title="Command center"
+        description="Live safety operations across all users."
+        action={
+          <p
+            className="flex items-center gap-2 text-[15px] font-semibold"
+            aria-live="polite"
+            title={onDuty.map((member) => member.name ?? "Unnamed admin").join(", ")}
+          >
+            <span
+              aria-hidden
+              className={
+                onDuty.length
+                  ? "live-dot h-2.5 w-2.5 bg-success"
+                  : "h-2.5 w-2.5 bg-muted-foreground"
+              }
+            />
+            <span className="tabular-nums">{onDuty.length}</span> on duty
+          </p>
+        }
+      />
 
       {isLoading ? (
         <Skeleton className="h-24" />
@@ -184,8 +216,13 @@ export function AdminPage() {
               Users <span className="tabular-nums text-muted-foreground">{users.length}</span>
             </TabsTrigger>
             <TabsTrigger value="analytics">Analytics</TabsTrigger>
+            <TabsTrigger value="announcements">Announcements</TabsTrigger>
           </TabsList>
         </div>
+
+        <TabsContent value="announcements">
+          <AdminAnnouncements />
+        </TabsContent>
 
         <TabsContent value="analytics">
           {isLoading ? (

@@ -6,6 +6,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { MapPin, ShieldWarning, Siren, SpinnerGap } from "@phosphor-icons/react";
 import { PageHeader, SectionHeading, TextLink } from "@/components/phoenix/AppShell";
+import { ResponderTracker } from "@/components/phoenix/ResponderTracker";
+import { SosChat } from "@/components/phoenix/SosChat";
 import { StatusBadge } from "@/components/phoenix/StatusBadge";
 import { SOS_PATH, StepRail } from "@/components/phoenix/StepRail";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -49,7 +51,7 @@ import {
   updateProfile,
   updateSosStatus,
 } from "@/lib/phoenix/api";
-import { useLiveSos, useLocationSharing } from "@/lib/phoenix/realtime";
+import { sosTopic, useLiveSos, useLocationSharing, usePresence } from "@/lib/phoenix/realtime";
 import { getCurrentPosition, reverseGeocode } from "@/lib/phoenix/geolocation";
 import {
   EMERGENCY_TYPES,
@@ -177,7 +179,11 @@ export function SosPage() {
   };
 
   const liveId = active?.id ?? null;
-  const { sharing, lastSentAt, error: sharingError } = useLocationSharing();
+  const { sharing, lastSentAt, error: sharingError, position: myPosition } = useLocationSharing();
+  // Responders following this SOS show up through Presence on its channel.
+  const watching = usePresence(liveId ? sosTopic(liveId) : null).filter(
+    (member) => member.role === "admin" && member.user_id !== user?.id,
+  ).length;
   const lastOwnStatus = useRef<SosStatus | null>(null);
   const { status: liveStatus } = useLiveSos(liveId, { location: false });
 
@@ -377,6 +383,17 @@ export function SosPage() {
                 {sharingError ? <span>{sharingError}</span> : null}
                 <TextLink href={`/sos/live/${active.id}`}>Open live map</TextLink>
               </p>
+              {watching ? (
+                <p
+                  className="mt-3 flex items-center gap-2 text-[15px] font-semibold"
+                  aria-live="polite"
+                >
+                  <span className="live-dot h-2 w-2 bg-success" aria-hidden />
+                  {watching === 1
+                    ? "1 responder is watching your SOS"
+                    : `${watching} responders are watching your SOS`}
+                </p>
+              ) : null}
               {active.address ? (
                 <p className="mt-4 flex items-start gap-2">
                   <MapPin size={20} className="mt-0.5 shrink-0" aria-hidden />
@@ -392,6 +409,10 @@ export function SosPage() {
                   {...(active.status === "CANCELLED" ? { stoppedLabel: "Cancelled" } : {})}
                 />
               </div>
+
+              <ResponderTracker alertId={active.id} me={myPosition} className="mt-8" />
+
+              <SosChat alertId={active.id} ownerId={active.user_id} className="mt-8" />
 
               <Button
                 variant="outline"

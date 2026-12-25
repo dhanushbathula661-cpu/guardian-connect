@@ -1,4 +1,4 @@
-import pg from 'pg';
+import pg from "pg";
 
 const { Pool } = pg;
 
@@ -6,9 +6,9 @@ let pool: pg.Pool | undefined;
 
 export function getDbPool(): pg.Pool {
   if (!pool) {
-    const connectionString = process.env['DATABASE_URL'];
+    const connectionString = process.env["DATABASE_URL"];
     if (!connectionString) {
-      throw new Error('DATABASE_URL is not set');
+      throw new Error("DATABASE_URL is not set");
     }
     pool = new Pool({
       connectionString,
@@ -26,7 +26,7 @@ export async function queryDb<T = unknown>(text: string, params?: unknown[]): Pr
     const result = await client.query(text, params);
     return result.rows as T[];
   } catch (err) {
-    console.error('[CloudRails direct DB query error]:', err);
+    console.error("[CloudRails direct DB query error]:", err);
     return [];
   }
 }

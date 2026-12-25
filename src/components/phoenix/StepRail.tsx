@@ -43,9 +43,7 @@ export function StepBar({
       className={cn("inline-flex items-center gap-[3px]", className)}
       role="img"
       aria-label={
-        stopped
-          ? `${labelize(status)}`
-          : `Step ${index + 1} of ${path.length}: ${labelize(status)}`
+        stopped ? `${labelize(status)}` : `Step ${index + 1} of ${path.length}: ${labelize(status)}`
       }
     >
       {path.map((step, i) => (

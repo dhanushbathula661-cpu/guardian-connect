@@ -290,7 +290,8 @@ export function NewIncidentPage() {
         <section aria-labelledby="evidence-heading" className="space-y-4">
           <SectionHeading id="evidence-heading" title="Evidence" />
           <p className="text-sm text-muted-foreground">
-            Optional. Up to 5 photos or videos, 25MB each. Only you and the response team can see them.
+            Optional. Up to 5 photos or videos, 25MB each. Only you and the response team can see
+            them.
           </p>
 
           <label
@@ -311,7 +312,9 @@ export function NewIncidentPage() {
           >
             <UploadSimple size={24} aria-hidden />
             <span>
-              <span className="font-semibold text-link underline underline-offset-4">Choose files</span>{" "}
+              <span className="font-semibold text-link underline underline-offset-4">
+                Choose files
+              </span>{" "}
               <span className="text-muted-foreground">or drag them here</span>
             </span>
             <input
@@ -351,7 +354,9 @@ export function NewIncidentPage() {
 
         <div className="flex flex-wrap items-center gap-6 border-t border-border pt-8">
           <Button type="submit" size="lg" disabled={submit.isPending}>
-            {submit.isPending ? <SpinnerGap size={18} className="animate-spin" aria-hidden /> : null}
+            {submit.isPending ? (
+              <SpinnerGap size={18} className="animate-spin" aria-hidden />
+            ) : null}
             Submit report
           </Button>
           <Link

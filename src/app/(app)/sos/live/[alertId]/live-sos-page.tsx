@@ -7,13 +7,21 @@ import type { Circle, Map as LeafletMap, Marker, Polyline } from "leaflet";
 import { MapPinSimpleArea } from "@phosphor-icons/react";
 import { PageHeader, SectionHeading, TextLink } from "@/components/phoenix/AppShell";
 import { EmptyState } from "@/components/phoenix/EmptyState";
+import { SosChat } from "@/components/phoenix/SosChat";
 import { StatusBadge } from "@/components/phoenix/StatusBadge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/phoenix/auth";
 import { getSos } from "@/lib/phoenix/api";
 import { SOS_STATUS_TONE, formatDateTime, labelize } from "@/lib/phoenix/constants";
 import type { SosStatus } from "@/lib/phoenix/constants";
-import { LOCATION_INTERVAL_MS, useLiveSos } from "@/lib/phoenix/realtime";
+import {
+  LOCATION_INTERVAL_MS,
+  sosTopic,
+  useLiveSos,
+  useShareResponderLocation,
+  useTrackPresence,
+} from "@/lib/phoenix/realtime";
 import type { LivePosition } from "@/lib/phoenix/realtime";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +61,24 @@ export function LiveSosPage() {
   const status: SosStatus | undefined = live.status?.status ?? alert?.status;
   const isLive = status ? LIVE.includes(status) : false;
 
+  // Admins following a live SOS appear as "watching" to the person who raised it.
+  // Only a count is shown there, so no name is shared on this channel.
+  useTrackPresence(
+    isAdmin && isLive && alert ? sosTopic(alertId) : null,
+    user ? { user_id: user.id, role: "admin", name: null } : null,
+  );
+
+  // While RESPONDING, an admin can share their own position with the person.
+  const [shareMine, setShareMine] = useState(false);
+  const canShareMine = isAdmin && status === "RESPONDING";
+  useEffect(() => {
+    if (!canShareMine) setShareMine(false);
+  }, [canShareMine]);
+  const mySharing = useShareResponderLocation(
+    canShareMine && shareMine ? alertId : null,
+    user?.id ?? null,
+  );
+
   // Before the first broadcast arrives, fall back to where the SOS was raised.
   const fallback: LivePosition | null =
     alert?.latitude != null && alert.longitude != null
@@ -85,7 +111,7 @@ export function LiveSosPage() {
   const detail = !isLive
     ? null
     : live.connection === "failed"
-      ? "You may not have access to follow this SOS, or the live service is down. The map shows the last saved location."
+      ? "You may not have access to follow this SOS, or the live service is down. Retrying automatically; the map shows the last saved location."
       : stale && live.connection === "live"
         ? live.position
           ? "The phone may have lost signal or closed the app. Showing its last known position."
@@ -191,6 +217,30 @@ export function LiveSosPage() {
               <p className="mt-4 text-[15px]">{alert.message}</p>
             </section>
           ) : null}
+
+          {canShareMine ? (
+            <section aria-labelledby="responder-share-heading">
+              <SectionHeading id="responder-share-heading" title="Your location" />
+              <p className="mt-4 text-[15px] text-muted-foreground">
+                Let the person see where you are and how far away you are while you head to them.
+              </p>
+              <Button
+                className="mt-4"
+                variant={shareMine ? "outline" : "default"}
+                onClick={() => setShareMine((value) => !value)}
+              >
+                {shareMine ? "Stop sharing my location" : "Share my location with them"}
+              </Button>
+              {shareMine ? (
+                <p className="mt-3 text-sm text-muted-foreground" aria-live="polite">
+                  {mySharing.error ??
+                    (mySharing.lastSentAt ? "Sharing live." : "Getting your location…")}
+                </p>
+              ) : null}
+            </section>
+          ) : null}
+
+          <SosChat alertId={alert.id} ownerId={alert.user_id} open={isLive} />
         </aside>
       </div>
     </>

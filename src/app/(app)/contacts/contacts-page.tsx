@@ -213,12 +213,19 @@ export function ContactsPage() {
                     <td className="py-4 pr-4">
                       <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span className="font-semibold">{contact.name}</span>
-                        {contact.is_primary ? <StatusBadge status="PRIMARY" tone="success" /> : null}
+                        {contact.is_primary ? (
+                          <StatusBadge status="PRIMARY" tone="success" />
+                        ) : null}
                       </span>
-                      <span className="block text-sm text-muted-foreground">{contact.relationship}</span>
+                      <span className="block text-sm text-muted-foreground">
+                        {contact.relationship}
+                      </span>
                     </td>
                     <td className="whitespace-nowrap py-4 pr-4 tabular-nums">
-                      <a href={`tel:${contact.phone}`} className="underline-offset-4 hover:underline">
+                      <a
+                        href={`tel:${contact.phone}`}
+                        className="underline-offset-4 hover:underline"
+                      >
                         {contact.phone}
                       </a>
                     </td>
@@ -280,7 +287,10 @@ export function ContactsPage() {
               <Label htmlFor="contact-relationship">Relationship</Label>
               <FieldError id="contact-relationship-error" message={errors["relationship"]} />
               <Select value={relationship} onValueChange={setRelationship}>
-                <SelectTrigger id="contact-relationship" aria-invalid={Boolean(errors["relationship"])}>
+                <SelectTrigger
+                  id="contact-relationship"
+                  aria-invalid={Boolean(errors["relationship"])}
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -361,7 +371,9 @@ export function ContactsPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Remove {removing?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>They will no longer be told when you raise an SOS.</AlertDialogDescription>
+            <AlertDialogDescription>
+              They will no longer be told when you raise an SOS.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep contact</AlertDialogCancel>

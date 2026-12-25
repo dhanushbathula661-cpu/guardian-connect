@@ -15,6 +15,8 @@
  */
 
 import { authedServerFn, publicServerFn } from "./server-fn";
+import type { SupabaseAuthContext } from "@/integrations/supabase/auth-middleware";
+import type { TablesUpdate } from "@/integrations/supabase/types";
 import { z } from "zod";
 
 /* -------------------------------------------------------------------------- */
@@ -31,6 +33,13 @@ function maybe<T>(result: { data: T; error: { message: string } | null }): T | n
   return result.data ?? null;
 }
 
+/** Older profile rows may still carry the emergency contact themselves. */
+type LegacyContact = {
+  emergency_contact_name?: string | null;
+  emergency_contact_email?: string | null;
+  emergency_contact_phone?: string | null;
+};
+
 async function safeQuery<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
   try {
     return await fn();
@@ -39,7 +48,7 @@ async function safeQuery<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
   }
 }
 
-async function assertAdmin(supabase: any, userId: string) {
+async function assertAdmin(supabase: SupabaseAuthContext["supabase"], userId: string) {
   const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
   const roles = (data ?? []).map((r: { role: string }) => r.role);
   if (!roles.includes("admin")) {
@@ -69,9 +78,12 @@ export const getProfileFn = authedServerFn(null, async ({ context }) => {
     const contact = contactRes.data;
     return {
       ...base,
-      emergency_contact_name: contact?.name ?? (base as any).emergency_contact_name ?? null,
-      emergency_contact_email: contact?.email ?? (base as any).emergency_contact_email ?? null,
-      emergency_contact_phone: contact?.phone ?? (base as any).emergency_contact_phone ?? null,
+      emergency_contact_name:
+        contact?.name ?? (base as LegacyContact).emergency_contact_name ?? null,
+      emergency_contact_email:
+        contact?.email ?? (base as LegacyContact).emergency_contact_email ?? null,
+      emergency_contact_phone:
+        contact?.phone ?? (base as LegacyContact).emergency_contact_phone ?? null,
     };
   }, null);
 });
@@ -597,7 +609,7 @@ export const updateIncidentFn = authedServerFn(
     return unwrap(
       await supabase
         .from("incidents")
-        .update(values as any)
+        .update(values as TablesUpdate<"incidents">)
         .eq("id", id)
         .select("*")
         .single(),

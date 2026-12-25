@@ -1518,13 +1518,13 @@ Create seed data.
 Development admin:
 
 Email: admin@phoenix-safety.com
-Password: Admin@123
+Password: (set your own locally; never commit it)
 
 
 Development user:
 
 Email: user@phoenix-safety.com
-Password: User@123
+Password: (set your own locally; never commit it)
 
 
 Clearly mark these as DEVELOPMENT credentials.

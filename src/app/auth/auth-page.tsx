@@ -131,8 +131,10 @@ export function AuthPage() {
 
         toast.success("Account created successfully. Welcome to PHOENIX.");
         window.location.href = safeRedirect(search.redirect, "/dashboard");
-      } catch (err: any) {
-        toast.error(err?.message || "Registration failed. Please try again.");
+      } catch (err: unknown) {
+        toast.error(
+          (err instanceof Error && err.message) || "Registration failed. Please try again.",
+        );
       } finally {
         setSubmitting(false);
       }
@@ -169,8 +171,8 @@ export function AuthPage() {
 
       toast.success("Welcome back.");
       window.location.href = safeRedirect(search.redirect, "/dashboard");
-    } catch (err: any) {
-      toast.error(err?.message || "Sign in failed. Please try again.");
+    } catch (err: unknown) {
+      toast.error((err instanceof Error && err.message) || "Sign in failed. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -214,32 +216,6 @@ export function AuthPage() {
       // A network/CORS hiccup on the probe shouldn't block the real redirect.
     }
     window.location.assign(data.url);
-  };
-
-  const demoSignIn = async (
-    email: string,
-    password: string,
-    successMessage: string,
-    fallbackTarget: string,
-    failureMessage: string,
-  ) => {
-    setSubmitting(true);
-    try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        throw new Error(
-          error.message.includes("Invalid login")
-            ? "Demo account not found in Supabase. Run supabase/setup-remote.sql first."
-            : error.message,
-        );
-      }
-      toast.success(successMessage);
-      window.location.href = safeRedirect(search.redirect, fallbackTarget);
-    } catch (err: any) {
-      toast.error(err?.message || failureMessage);
-    } finally {
-      setSubmitting(false);
-    }
   };
 
   return (
@@ -412,49 +388,6 @@ export function AuthPage() {
               <GoogleLogo size={20} weight="bold" aria-hidden /> Continue with Google
             </Button>
           </div>
-
-          <section aria-labelledby="demo-heading" className="mt-8 bg-surface p-5">
-            <h2 id="demo-heading" className="font-bold">
-              Try the demo
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Sign in instantly with a sample account.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={submitting}
-                onClick={() =>
-                  demoSignIn(
-                    "user@phoenix-safety.com",
-                    "User@123",
-                    "Signed in as Demo User (Alex Mercer)",
-                    "/dashboard",
-                    "Demo login failed",
-                  )
-                }
-              >
-                Demo user
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={submitting}
-                onClick={() =>
-                  demoSignIn(
-                    "admin@phoenix-safety.com",
-                    "Admin@123",
-                    "Signed in as Safety Admin",
-                    "/admin",
-                    "Demo admin login failed",
-                  )
-                }
-              >
-                Demo admin
-              </Button>
-            </div>
-          </section>
 
           <p className="mt-8 text-[15px]">
             {mode === "login" ? "New to PHOENIX?" : "Already have an account?"}{" "}

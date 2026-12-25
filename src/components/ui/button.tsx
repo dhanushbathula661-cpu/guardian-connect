@@ -9,7 +9,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-ink text-paper hover:bg-[#2c2f35] active:bg-black dark:hover:bg-[#d3d1cc] dark:active:bg-white",
+        default:
+          "bg-ink text-paper hover:bg-[#2c2f35] active:bg-black dark:hover:bg-[#d3d1cc] dark:active:bg-white",
         destructive: "bg-emergency text-emergency-foreground hover:bg-emergency-deep",
         emergency: "bg-emergency text-emergency-foreground hover:bg-emergency-deep",
         outline: "border border-ink bg-paper text-ink hover:bg-surface",

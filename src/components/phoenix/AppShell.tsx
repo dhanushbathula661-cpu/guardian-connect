@@ -10,7 +10,14 @@ import { ThemeToggle } from "@/components/phoenix/ThemeToggle";
 import { useAuth } from "@/lib/phoenix/auth";
 import { getActiveSos, listNotifications } from "@/lib/phoenix/api";
 import { labelize, timeAgo } from "@/lib/phoenix/constants";
-import { useBroadcastLocation, useLiveSos } from "@/lib/phoenix/realtime";
+import {
+  ADMIN_SOS_TOPIC,
+  listenAnnouncements,
+  useBroadcastLocation,
+  useLiveSos,
+  useTrackPresence,
+} from "@/lib/phoenix/realtime";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -65,6 +72,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!liveAt) return;
     void queryClient.invalidateQueries({ queryKey: ["sos-active"] });
   }, [liveAt, queryClient]);
+
+  // Admins count as "On duty" in the Command center while the app is open.
+  useTrackPresence(
+    isAdmin ? ADMIN_SOS_TOPIC : null,
+    user ? { user_id: user.id, role: "admin", name: profile?.full_name ?? null } : null,
+  );
+
+  // Admin announcements pop up for everyone the moment they are sent.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    return listenAnnouncements((announcement) => {
+      void queryClient.invalidateQueries({ queryKey: ["announcements"] });
+      // The sender already got their own confirmation.
+      if (announcement.created_by === userId) return;
+      const options = { description: announcement.body };
+      if (announcement.severity === "critical") {
+        toast.error(announcement.title, { ...options, duration: 15000 });
+      } else if (announcement.severity === "warning") {
+        toast.warning(announcement.title, options);
+      } else {
+        toast.info(announcement.title, options);
+      }
+    });
+  }, [userId, queryClient]);
 
   const items = isAdmin ? [...NAV, { to: "/admin", label: "Command center" }] : NAV;
   const name = profile?.full_name ?? user?.email ?? "Your profile";

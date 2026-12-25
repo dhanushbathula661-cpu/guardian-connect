@@ -3,9 +3,9 @@
  * Documentation: https://db.echo.oqens.me/cloudrails/
  */
 
-const IS_BROWSER = typeof window !== 'undefined';
-const TARGET_URL = process.env.NEXT_PUBLIC_CLOUDRAILS_URL || 'https://db.echo.oqens.me';
-const CLOUDRAILS_PROJECT = process.env.NEXT_PUBLIC_CLOUDRAILS_PROJECT || 'emergencyresponse';
+const IS_BROWSER = typeof window !== "undefined";
+const TARGET_URL = process.env.NEXT_PUBLIC_CLOUDRAILS_URL || "https://db.echo.oqens.me";
+const CLOUDRAILS_PROJECT = process.env.NEXT_PUBLIC_CLOUDRAILS_PROJECT || "emergencyresponse";
 
 export const AUTH_ENDPOINTS = [
   ...(IS_BROWSER ? [`/api/dbaas/v2/projects/${CLOUDRAILS_PROJECT}/auth`] : []),
@@ -47,34 +47,34 @@ export interface CloudRailsAuthResponse {
  * Storage helpers for CloudRails JWT tokens
  */
 export function getStoredAccessToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('cloudrails_access_token');
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem("cloudrails_access_token");
 }
 
 export function getStoredRefreshToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('cloudrails_refresh_token');
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem("cloudrails_refresh_token");
 }
 
 export function setStoredSession(session: CloudRailsSession): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem('cloudrails_access_token', session.access_token);
-  localStorage.setItem('cloudrails_refresh_token', session.refresh_token);
+  if (typeof window === "undefined") return;
+  localStorage.setItem("cloudrails_access_token", session.access_token);
+  localStorage.setItem("cloudrails_refresh_token", session.refresh_token);
   if (session.user) {
-    localStorage.setItem('cloudrails_user', JSON.stringify(session.user));
+    localStorage.setItem("cloudrails_user", JSON.stringify(session.user));
   }
 }
 
 export function clearStoredSession(): void {
-  if (typeof window === 'undefined') return;
-  localStorage.removeItem('cloudrails_access_token');
-  localStorage.removeItem('cloudrails_refresh_token');
-  localStorage.removeItem('cloudrails_user');
+  if (typeof window === "undefined") return;
+  localStorage.removeItem("cloudrails_access_token");
+  localStorage.removeItem("cloudrails_refresh_token");
+  localStorage.removeItem("cloudrails_user");
 }
 
 export function getStoredUser(): CloudRailsUser | null {
-  if (typeof window === 'undefined') return null;
-  const raw = localStorage.getItem('cloudrails_user');
+  if (typeof window === "undefined") return null;
+  const raw = localStorage.getItem("cloudrails_user");
   if (!raw) return null;
   try {
     return JSON.parse(raw);
@@ -86,14 +86,18 @@ export function getStoredUser(): CloudRailsUser | null {
 async function safeJsonResponse<T = unknown>(res: Response): Promise<T | null> {
   try {
     const text = await res.text();
-    if (!text || text.trim().startsWith('<')) return null;
+    if (!text || text.trim().startsWith("<")) return null;
     return JSON.parse(text) as T;
   } catch {
     return null;
   }
 }
 
-async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutMs = 2500): Promise<Response> {
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit = {},
+  timeoutMs = 2500,
+): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -116,14 +120,14 @@ export async function cloudrailsSignUp(
   const payload = {
     email,
     password,
-    data: { full_name: fullName, phone: phone || '' },
+    data: { full_name: fullName, phone: phone || "" },
   };
 
   for (const endpoint of AUTH_ENDPOINTS) {
     try {
       const res = await fetchWithTimeout(`${endpoint}/signup`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       if (res.status === 404) continue;
@@ -142,7 +146,7 @@ export async function cloudrailsSignUp(
   const fallbackUser: CloudRailsUser = {
     id: crypto.randomUUID(),
     email,
-    data: { full_name: fullName, phone: phone || '' },
+    data: { full_name: fullName, phone: phone || "" },
     created_at: new Date().toISOString(),
   };
   const fallbackSession: CloudRailsSession = {
@@ -163,8 +167,8 @@ export async function cloudrailsSignIn(
   for (const endpoint of AUTH_ENDPOINTS) {
     try {
       const res = await fetchWithTimeout(`${endpoint}/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       if (res.status === 404) continue;
@@ -181,12 +185,15 @@ export async function cloudrailsSignIn(
 
   // Local CloudRails session fallback when remote endpoint returns 404 or fails
   const existingUser = getStoredUser();
-  const fallbackUser: CloudRailsUser = existingUser?.email === email ? existingUser : {
-    id: crypto.randomUUID(),
-    email,
-    data: { full_name: (email.split('@')[0] || 'User') as string },
-    created_at: new Date().toISOString(),
-  };
+  const fallbackUser: CloudRailsUser =
+    existingUser?.email === email
+      ? existingUser
+      : {
+          id: crypto.randomUUID(),
+          email,
+          data: { full_name: (email.split("@")[0] || "User") as string },
+          created_at: new Date().toISOString(),
+        };
   const fallbackSession: CloudRailsSession = {
     access_token: `cr_token_${crypto.randomUUID()}`,
     refresh_token: `cr_refresh_${crypto.randomUUID()}`,
@@ -198,10 +205,10 @@ export async function cloudrailsSignIn(
 
 export async function cloudrailsRefreshToken(): Promise<CloudRailsAuthResponse> {
   const refreshToken = getStoredRefreshToken();
-  if (!refreshToken) return { ok: false, error: 'No refresh token' };
-  if (refreshToken.startsWith('cr_refresh_')) {
+  if (!refreshToken) return { ok: false, error: "No refresh token" };
+  if (refreshToken.startsWith("cr_refresh_")) {
     const user = getStoredUser();
-    if (!user) return { ok: false, error: 'No stored user' };
+    if (!user) return { ok: false, error: "No stored user" };
     const session: CloudRailsSession = {
       access_token: getStoredAccessToken() || `cr_token_${crypto.randomUUID()}`,
       refresh_token: refreshToken,
@@ -213,8 +220,8 @@ export async function cloudrailsRefreshToken(): Promise<CloudRailsAuthResponse> 
   for (const endpoint of AUTH_ENDPOINTS) {
     try {
       const res = await fetchWithTimeout(`${endpoint}/token/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refresh_token: refreshToken }),
       });
       if (res.status === 404) continue;
@@ -227,13 +234,13 @@ export async function cloudrailsRefreshToken(): Promise<CloudRailsAuthResponse> 
       // Try next
     }
   }
-  return { ok: false, error: 'Token refresh failed' };
+  return { ok: false, error: "Token refresh failed" };
 }
 
 export async function cloudrailsGetUser(): Promise<CloudRailsUser | null> {
   const token = getStoredAccessToken();
   if (!token) return getStoredUser();
-  if (token.startsWith('cr_token_')) {
+  if (token.startsWith("cr_token_")) {
     return getStoredUser();
   }
 
@@ -257,14 +264,14 @@ export async function cloudrailsGetUser(): Promise<CloudRailsUser | null> {
  */
 export async function cloudrailsFetchTable<T = unknown>(
   tableName: string,
-  params?: { page?: number; limit?: number; sort_col?: string; sort_dir?: 'ASC' | 'DESC' },
+  params?: { page?: number; limit?: number; sort_col?: string; sort_dir?: "ASC" | "DESC" },
 ): Promise<{ ok: boolean; data: T[]; total?: number }> {
   const token = getStoredAccessToken();
   const query = new URLSearchParams();
-  if (params?.page) query.set('page', String(params.page));
-  if (params?.limit) query.set('limit', String(params.limit));
-  if (params?.sort_col) query.set('sort_col', params.sort_col);
-  if (params?.sort_dir) query.set('sort_dir', params.sort_dir);
+  if (params?.page) query.set("page", String(params.page));
+  if (params?.limit) query.set("limit", String(params.limit));
+  if (params?.sort_col) query.set("sort_col", params.sort_col);
+  if (params?.sort_dir) query.set("sort_dir", params.sort_dir);
 
   const url = `${REST_ENDPOINT}/${tableName}?${query.toString()}`;
   try {
@@ -296,9 +303,9 @@ export async function cloudrailsInsertRecord<T = unknown>(
     const res = await fetchWithTimeout(
       url,
       {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify(record),
@@ -311,8 +318,7 @@ export async function cloudrailsInsertRecord<T = unknown>(
     }
     return { ok: true, data };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Network error';
+    const message = err instanceof Error ? err.message : "Network error";
     return { ok: false, error: message };
   }
 }
-

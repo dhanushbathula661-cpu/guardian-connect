@@ -51,7 +51,10 @@ export function IncidentDetailPage() {
   if (!incident) {
     return (
       <>
-        <PageHeader back={{ href: "/incidents", label: "All incidents" }} title="Report not found" />
+        <PageHeader
+          back={{ href: "/incidents", label: "All incidents" }}
+          title="Report not found"
+        />
         <EmptyState
           icon={FileX}
           title="This report could not be found"
@@ -124,7 +127,9 @@ export function IncidentDetailPage() {
         back={{ href: "/incidents", label: "All incidents" }}
         title={incident.title}
         description={`${incident.reference} · ${labelize(incident.category)}`}
-        action={<StatusBadge status={incident.status} tone={INCIDENT_STATUS_TONE[incident.status]} />}
+        action={
+          <StatusBadge status={incident.status} tone={INCIDENT_STATUS_TONE[incident.status]} />
+        }
       />
 
       <div className="grid gap-12 lg:grid-cols-[1fr_340px] lg:gap-16">
@@ -230,7 +235,9 @@ export function IncidentDetailPage() {
           <SectionHeading id="progress-heading" title="Progress" />
           <p className="pb-6 pt-3 text-[15px] text-muted-foreground">
             Currently{" "}
-            <span className="font-semibold text-ink">{labelize(incident.status).toLowerCase()}</span>
+            <span className="font-semibold text-ink">
+              {labelize(incident.status).toLowerCase()}
+            </span>
             . Last updated{" "}
             <time dateTime={incident.updated_at} className="tabular-nums">
               {formatDateTime(incident.updated_at)}
